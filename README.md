@@ -1,8 +1,7 @@
 ```
-=================================================
-                    LOOGAL
-           Google your own machine.
-=================================================
+                                                                              LOOGAL
+                                                                      Google your own machine.
+                                                        =================================================
 ```
 Loogal is a tiny local-first visual search engine.
 
