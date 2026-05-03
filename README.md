@@ -1,8 +1,9 @@
+```
 =================================================
-                         LOOGAL
-              Google your own machine.
+                    LOOGAL
+           Google your own machine.
 =================================================
-
+```
 Loogal is a tiny local-first visual search engine.
 
 Give it an image.
@@ -280,8 +281,9 @@ Designed to join.
 
 Make search feel like magic.
 Make everything else explainable.
-
+```
 ============================================================
                     LOOGAL V0
           The visual memory layer of your machine.
 ============================================================
+```
