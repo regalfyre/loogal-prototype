@@ -47,12 +47,20 @@ PLACES_JSON="$(./loogal places --json)"
 PLACES_JSON_RC=$?
 echo "$PLACES_JSON"
 
+./loogal search "$FIXTURE_DIR/sample.png" "$FIXTURE_DIR"
+SEARCH_RC=$?
+
+SEARCH_JSON="$(./loogal search "$FIXTURE_DIR/sample.png" "$FIXTURE_DIR" --json)"
+SEARCH_JSON_RC=$?
+echo "$SEARCH_JSON"
+
 LOG_FILE="$HOME/.local/share/loogal/logs/loogal.jsonl"
 RECORDS_FILE="$HOME/.local/share/loogal/records.jsonl"
 CURRENT_RECORDS_DIR="$HOME/.local/share/loogal/records/by_id"
 PLACES_FILE="$HOME/.local/share/loogal/places.jsonl"
 CURRENT_PLACES_DIR="$HOME/.local/share/loogal/places/by_id"
 SIGNATURE_DIR="$HOME/.local/share/loogal/signatures/lnv1/by_id"
+LAST_RESULTS_FILE="$HOME/.local/share/loogal/last_results.jsonl"
 
 [ -f "$LOG_FILE" ] || { echo "[test:error] log file missing"; exit 1; }
 [ -f "$RECORDS_FILE" ] || { echo "[test:error] history records file missing"; exit 1; }
@@ -60,6 +68,7 @@ SIGNATURE_DIR="$HOME/.local/share/loogal/signatures/lnv1/by_id"
 [ -f "$PLACES_FILE" ] || { echo "[test:error] places history file missing"; exit 1; }
 [ -d "$CURRENT_PLACES_DIR" ] || { echo "[test:error] current places directory missing"; exit 1; }
 [ -d "$SIGNATURE_DIR" ] || { echo "[test:error] signature directory missing"; exit 1; }
+[ -f "$LAST_RESULTS_FILE" ] || { echo "[test:error] last results file missing"; exit 1; }
 
 if [ "$WHERE_RC" -ne 0 ] || [ "$JSON_RC" -ne 0 ] || [ "$HEALTH_RC" -ne 0 ] || [ "$HEALTH_JSON_RC" -ne 0 ]; then
     echo "[test:error] one or more base commands failed"
@@ -75,6 +84,16 @@ if [ "$PLACES_RC" -ne 0 ] || [ "$PLACES_JSON_RC" -ne 0 ]; then
     echo "[test:error] places command failed"
     exit 1
 fi
+
+if [ "$SEARCH_RC" -ne 0 ] || [ "$SEARCH_JSON_RC" -ne 0 ]; then
+    echo "[test:error] search command failed"
+    exit 1
+fi
+
+echo "$SEARCH_JSON" | grep -q "\"command\":\"search\"" || {
+    echo "[test:error] search --json missing command field"
+    exit 1
+}
 
 echo "$LEARN_JSON" | grep -q "\"command\":\"learn\"" || {
     echo "[test:error] learn --json missing command field"
@@ -125,6 +144,11 @@ fi
 
 grep -R "\"kind\":\"lnv1\"" "$SIGNATURE_DIR" >/dev/null || {
     echo "[test:error] stored signatures missing lnv1 kind"
+    exit 1
+}
+
+grep -q "\"type\":\"result\"" "$LAST_RESULTS_FILE" || {
+    echo "[test:error] last results missing result entries"
     exit 1
 }
 

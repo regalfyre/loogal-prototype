@@ -14,6 +14,7 @@ SRC=src/main.c \
 	src/loogal_signature_store.c \
 	src/loogal_signature_distance.c \
 	src/loogal_search.c \
+	src/loogal_results.c \
 	src/loogal_records.c \
 	src/loogal_places.c \
 	src/loogal_learn.c \

@@ -326,6 +326,14 @@ int loogal_search_directory(LoogalContext *ctx, const char *target_image, const 
         }
     }
 
+    loogal_results_begin(target_image, directory);
+
+    for (int i = 0; i < result_count; i++) {
+        loogal_results_append(i + 1, results[i].path, results[i].score, results[i].similarity, results[i].hash_distance);
+    }
+
+    loogal_results_end();
+
     loogal_log_event("search_stop", "search completed", target_image);
     return LOOGAL_OK;
 }

@@ -79,6 +79,11 @@ int loogal_compare_images(LoogalContext *ctx, const char *path_a, const char *pa
 
 int loogal_search_directory(LoogalContext *ctx, const char *target_image, const char *directory);
 
+const char *loogal_last_results_path(void);
+int loogal_results_begin(const char *target, const char *directory);
+int loogal_results_append(int rank, const char *path, float score, float similarity, int hash_distance);
+int loogal_results_end(void);
+
 int loogal_records_append_file(const char *path, const char *kind, long size, long mtime, bool is_image);
 const char *loogal_records_path(void);
 const char *loogal_records_dir(void);
