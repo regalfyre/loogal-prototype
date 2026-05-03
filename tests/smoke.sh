@@ -4,10 +4,20 @@ set -u
 echo "[test] running loogal smoke test"
 
 FIXTURE_DIR="tests/fixtures/scan_case"
+
+rm -rf "$FIXTURE_DIR"
 mkdir -p "$FIXTURE_DIR/nested"
-printf "fake png" > "$FIXTURE_DIR/sample.png"
-printf "fake jpg" > "$FIXTURE_DIR/nested/photo.jpg"
-printf "notes" > "$FIXTURE_DIR/notes.txt"
+
+python - <<'PYIMG'
+from pathlib import Path
+import base64
+
+png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=")
+
+Path("tests/fixtures/scan_case/sample.png").write_bytes(png)
+Path("tests/fixtures/scan_case/nested/photo.png").write_bytes(png)
+Path("tests/fixtures/scan_case/notes.txt").write_text("notes")
+PYIMG
 
 ./loogal where
 WHERE_RC=$?
@@ -42,12 +52,14 @@ RECORDS_FILE="$HOME/.local/share/loogal/records.jsonl"
 CURRENT_RECORDS_DIR="$HOME/.local/share/loogal/records/by_id"
 PLACES_FILE="$HOME/.local/share/loogal/places.jsonl"
 CURRENT_PLACES_DIR="$HOME/.local/share/loogal/places/by_id"
+SIGNATURE_DIR="$HOME/.local/share/loogal/signatures/lnv1/by_id"
 
 [ -f "$LOG_FILE" ] || { echo "[test:error] log file missing"; exit 1; }
 [ -f "$RECORDS_FILE" ] || { echo "[test:error] history records file missing"; exit 1; }
 [ -d "$CURRENT_RECORDS_DIR" ] || { echo "[test:error] current records directory missing"; exit 1; }
 [ -f "$PLACES_FILE" ] || { echo "[test:error] places history file missing"; exit 1; }
 [ -d "$CURRENT_PLACES_DIR" ] || { echo "[test:error] current places directory missing"; exit 1; }
+[ -d "$SIGNATURE_DIR" ] || { echo "[test:error] signature directory missing"; exit 1; }
 
 if [ "$WHERE_RC" -ne 0 ] || [ "$JSON_RC" -ne 0 ] || [ "$HEALTH_RC" -ne 0 ] || [ "$HEALTH_JSON_RC" -ne 0 ]; then
     echo "[test:error] one or more base commands failed"
@@ -105,6 +117,17 @@ grep -R "\"is_image\":true" "$CURRENT_RECORDS_DIR" >/dev/null || {
     exit 1
 }
 
+SIGNATURE_COUNT="$(find "$SIGNATURE_DIR" -maxdepth 1 -type f -name "*.json" | wc -l)"
+if [ "$SIGNATURE_COUNT" -lt 2 ]; then
+    echo "[test:error] expected at least 2 LNV-1 signatures, got $SIGNATURE_COUNT"
+    exit 1
+fi
+
+grep -R "\"kind\":\"lnv1\"" "$SIGNATURE_DIR" >/dev/null || {
+    echo "[test:error] stored signatures missing lnv1 kind"
+    exit 1
+}
+
 FIXTURE_PLACE_COUNT="$(grep -R "\"path\":\"$FIXTURE_DIR\"" "$CURRENT_PLACES_DIR" | wc -l)"
 
 if [ "$FIXTURE_PLACE_COUNT" -ne 1 ]; then
@@ -112,23 +135,30 @@ if [ "$FIXTURE_PLACE_COUNT" -ne 1 ]; then
     exit 1
 fi
 
-tail -n 250 "$LOG_FILE" | grep -q "\"type\":\"learn_start\"" || {
+tail -n 300 "$LOG_FILE" | grep -q "\"type\":\"learn_start\"" || {
     echo "[test:error] logs missing learn_start event"
     exit 1
 }
 
-tail -n 250 "$LOG_FILE" | grep -q "\"type\":\"learn_stop\"" || {
+tail -n 300 "$LOG_FILE" | grep -q "\"type\":\"learn_stop\"" || {
     echo "[test:error] logs missing learn_stop event"
     exit 1
 }
 
-tail -n 250 "$LOG_FILE" | grep -q "\"type\":\"scan_image\"" || {
+tail -n 300 "$LOG_FILE" | grep -q "\"type\":\"scan_image\"" || {
     echo "[test:error] logs missing scan_image event during learn"
+    exit 1
+}
+
+tail -n 300 "$LOG_FILE" | grep -q "\"type\":\"signature_store_ok\"" || {
+    echo "[test:error] logs missing signature_store_ok event during learn"
     exit 1
 }
 
 echo "[test:ok] smoke test passed"
 echo "[test:ok] learned places:"
 ./loogal places
+echo "[test:ok] sample signature:"
+head -n 1 "$(find "$SIGNATURE_DIR" -maxdepth 1 -type f -name "*.json" | head -n 1)"
 echo "[test:ok] latest logs:"
 tail -n 14 "$LOG_FILE"

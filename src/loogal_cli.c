@@ -8,6 +8,10 @@ static void loogal_print_help(void) {
     printf("  loogal health [--json]\n");
     printf("  loogal scan <directory> [--json]\n");
     printf("  loogal learn <directory> [--json]\n");
+    printf("  loogal probe <image> [--json]\n");
+    printf("  loogal lnv1 <image> [--json]\n");
+    printf("  loogal compare <image-a> <image-b> [--json]\n");
+    printf("  loogal search <image> <directory> [--json]\n");
     printf("  loogal remember <directory> [--json]\n");
     printf("  loogal places [--json]\n\n");
     printf("Coming next:\n");
@@ -43,6 +47,54 @@ int loogal_cli_run(int argc, char **argv) {
 
 
 
+
+
+
+
+
+    if (strcmp(argv[1], "search") == 0) {
+        if (argc < 4) {
+            fprintf(stderr, "[loogal:error] search requires image and directory\n");
+            loogal_log_event("cli_error", "search missing arguments", "usage: loogal search <image> <directory>");
+            return LOOGAL_ERR;
+        }
+
+        loogal_log_event("cli", "search requested", argv[2]);
+        return loogal_search_directory(&ctx, argv[2], argv[3]);
+    }
+
+    if (strcmp(argv[1], "compare") == 0) {
+        if (argc < 4) {
+            fprintf(stderr, "[loogal:error] compare requires two image paths\n");
+            loogal_log_event("cli_error", "compare missing images", "usage: loogal compare <image-a> <image-b>");
+            return LOOGAL_ERR;
+        }
+
+        loogal_log_event("cli", "compare requested", argv[2]);
+        return loogal_compare_images(&ctx, argv[2], argv[3]);
+    }
+
+    if (strcmp(argv[1], "lnv1") == 0) {
+        if (argc < 3) {
+            fprintf(stderr, "[loogal:error] lnv1 requires an image path\n");
+            loogal_log_event("cli_error", "lnv1 missing image", "usage: loogal lnv1 <image>");
+            return LOOGAL_ERR;
+        }
+
+        loogal_log_event("cli", "lnv1 requested", argv[2]);
+        return loogal_lnv1_probe(&ctx, argv[2]);
+    }
+
+    if (strcmp(argv[1], "probe") == 0) {
+        if (argc < 3) {
+            fprintf(stderr, "[loogal:error] probe requires an image path\n");
+            loogal_log_event("cli_error", "probe missing image", "usage: loogal probe <image>");
+            return LOOGAL_ERR;
+        }
+
+        loogal_log_event("cli", "probe requested", argv[2]);
+        return loogal_image_probe(&ctx, argv[2]);
+    }
 
     if (strcmp(argv[1], "learn") == 0) {
         if (argc < 3) {

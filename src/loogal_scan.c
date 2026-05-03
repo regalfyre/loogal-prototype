@@ -5,6 +5,8 @@ typedef struct {
     long dirs;
     long images;
     long records;
+    long signatures;
+    long skipped_signatures;
     long errors;
 } LoogalScanStats;
 
@@ -57,6 +59,15 @@ static void loogal_scan_walk(const char *root, LoogalScanStats *stats) {
             } else {
                 stats->errors++;
             }
+
+            if (is_image) {
+                if (loogal_signature_store_image_path(path) == LOOGAL_OK) {
+                    stats->signatures++;
+                } else {
+                    stats->skipped_signatures++;
+                    loogal_log_event("scan_signature_skip", "skipped image signature after decode/signature failure", path);
+                }
+            }
         }
     }
 
@@ -105,8 +116,10 @@ int loogal_scan_directory(LoogalContext *ctx, const char *root) {
             printf("  files:   %ld\n", stats.files);
             printf("  dirs:    %ld\n", stats.dirs);
             printf("  images:  %ld\n", stats.images);
-            printf("  records: %ld\n", stats.records);
-            printf("  errors:  %ld\n", stats.errors);
+            printf("  records:    %ld\n", stats.records);
+            printf("  signatures:         %ld\n", stats.signatures);
+            printf("  skipped_signatures: %ld\n", stats.skipped_signatures);
+            printf("  errors:             %ld\n", stats.errors);
         }
     }
 
